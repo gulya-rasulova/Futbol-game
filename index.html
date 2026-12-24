@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Penalti Quiz — Messi vs Ronaldo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #07130d;
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    /* 9:16 mobile-first game shell */
+    .game-shell {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      height: 100vh;
+      max-height: 920px;
+      background: #0b2214;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    @media (min-width: 500px) {
+      .game-shell {
+        height: 92vh;
+        border-radius: 28px;
+        border: 3px solid rgba(255, 255, 255, 0.14);
+      }
+    }
+
+    /* Stadium & Animated Crowd */
+    .stadium-sky {
+      position: relative;
+      height: 27%;
+      background: linear-gradient(180deg, #070d1f 0%, #0f1d38 55%, #162b47 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .floodlight {
+      position: absolute;
+      top: 10px;
+      width: 90px;
+      height: 90px;
+      background: radial-gradient(circle, rgba(255,255,230,0.45) 0%, rgba(255,255,230,0) 70%);
+      pointer-events: none;
+    }
+
+    .floodlight.left { left: -15px; }
+    .floodlight.right { right: -15px; }
+
+    .crowd-layer {
+      position: relative;
+      width: 100%;
+      height: 62%;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          #1e293b 0px,
+          #1e293b 12px,
+          #0f172a 12px,
+          #0f172a 16px
+        );
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-end;
+      justify-content: space-around;
+      padding: 6px 4px 10px;
+      gap: 3px;
+      border-top: 3px solid #334155;
+      border-bottom: 4px solid #f8fafc;
+    }
+
+    .fan {
+      width: 9px;
+      height: 11px;
+      border-radius: 50% 50% 25% 25%;
+      animation: fanBounce 1.1s infinite ease-in-out;
+    }
+
+    .crowd-layer.cheering .fan {
+      animation: fanCheer 0.35s infinite ease-in-out;
+    }
+
+    @keyframes fanBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+
+    @keyframes fanCheer {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-7px) scale(1.1); }
+    }
+
+    /* Pitch */
+    .pitch {
+      position: relative;
+      flex: 1;
+      background:
+        repeating-linear-gradient(
+          180deg,
+          #1d7c37 0px,
+          #1d7c37 38px,
+          #176b2e 38px,
+          #176b2e 76px
+        );
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px 18px;
+      overflow: hidden;
+    }
+
+    .penalty-box {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 82%;
+      height: 44%;
+      border: 3px solid rgba(255, 255, 255, 0.72);
+      border-top: none;
+      pointer-events: none;
+    }
+
+    /* Goal */
+    .goal-wrap {
+      position: relative;
+      width: 88%;
+      height: 138px;
+      margin-top: 2px;
+      z-index: 4;
+    }
+
+    .goal-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border: 7px solid #f8fafc;
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+      background:
+        linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px) 0 0 / 16px 16px,
+        linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px) 0 0 / 16px 16px,
+        rgba(8, 22, 16, 0.45);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+      overflow: hidden;
+    }
+
+    /* Goalkeeper */
+    .keeper {
+      position: absolute;
+      bottom: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 58px;
+      height: 76px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s ease;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .keeper-body {
+      font-size: 46px;
+      line-height: 1;
+      filter: drop-shadow(0 6px 8px rgba(0,0,0,0.5));
+    }
+
+    /* Moving Reticle */
+    .reticle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid #facc15;
+      background: rgba(250, 204, 21, 0.18);
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.85);
+      z-index: 6;
+      pointer-events: none;
+      display: none;
+    }
+
+    .reticle::after {
+      content: '';
+      position: absolute;
+      inset: 50%;
+      width: 6px;
+      height: 6px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: #ef4444;
+    }
+
+    /* Ball */
+    .ball {
+      position: absolute;
+      bottom: 132px;
+      left: 50%;
+      transform: translateX(-50%) scale(1);
+      font-size: 42px;
+      line-height: 1;
+      z-index: 7;
+      filter: drop-shadow(0 10px 8px rgba(0,0,0,0.55));
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    /* Power Meter */
+    .power-track {
+      position: relative;
+      width: 100%;
+      height: 22px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6 0%, #3b82f6 25%, #22c55e 25%, #22c55e 75%, #ef4444 75%, #ef4444 100%);
+      border: 2px solid rgba(255,255,255,0.8);
+      overflow: hidden;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.45);
+    }
+
+    .power-cursor {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 8px;
+      background: #ffffff;
+      border: 1px solid #0f172a;
+      border-radius: 4px;
+      box-shadow: 0 0 10px #fff;
+      left: 0%;
+      transform: translateX(-50%);
+    }
+
+    /* Buttons */
+    .shoot-btn {
+      width: 100%;
+      padding: 15px 18px;
+      border-radius: 18px;
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      color: #fff;
+      border: 2px solid #fde68a;
+      box-shadow: 0 8px 20px rgba(234, 88, 12, 0.45);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .shoot-btn:active {
+      transform: scale(0.96);
+    }
+
+    .ans-btn {
+      width: 100%;
+      min-height: 52px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      color: #f8fafc;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+      text-align: center;
+    }
+
+    .ans-btn:active {
+      transform: scale(0.97);
+    }
+
+    .ans-btn.correct {
+      background: #16a34a !important;
+      border-color: #86efac !important;
+    }
+
+    .ans-btn.wrong {
+      background: #dc2626 !important;
+      border-color: #fca5a5 !important;
+    }
+
+    /* Overlay Cards */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 10, 18, 0.82);
+      backdrop-filter: blur(7px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+      z-index: 30;
+    }
+
+    .hidden-el {
+      display: none !important;
+    }
+
+    /* Confetti canvas */
+    #confettiCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .pop-in {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes siuuuShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-1deg); }
+      40% { transform: translateX(8px) rotate(1deg); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .siuuu-anim {
+      animation: siuuuShake 0.45s ease-in-out 2;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-shell" id="gameShell">
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Top Stadium & Animated Crowd -->
+    <div class="stadium-sky">
+      <div class="floodlight left"></div>
+      <div class="floodlight right"></div>
+
+      <!-- Top HUD -->
+      <div class="absolute top-3 left-3 right-3 flex items-center justify-between z-20">
+        <div class="flex items-center gap-2">
+          <div class="px-3 py-1.5 rounded-full bg-slate-900/80 border border-white/15 text-xs font-extrabold flex items-center gap-1.5">
+            <span>⚽</span>
+            <span>QOL: <span id="scoreText" class="text-emerald-400">0</span></span>
+          </div>
+          <div class="px-3 py-1.5 rounded-full bg-slate-900/80 border border-white/15 text-xs font-extrabold flex items-center gap-1.5">
+            <span>🔥</span>
+            <span>Tur: <span id="roundText" class="text-amber-400">1</span></span>
+          </div>
+        </div>
+        <button id="muteBtn" class="w-9 h-9 rounded-full bg-slate-900/80 border border-white/20 flex items-center justify-center text-base active:scale-95" aria-label="Səs">
+          🔊
+        </button>
+      </div>
+
+      <!-- Animated Fans -->
+      <div class="crowd-layer" id="crowdLayer"></div>
+    </div>
+
+    <!-- Football Pitch -->
+    <div class="pitch">
+      <div class="penalty-box"></div>
+
+      <!-- Goal -->
+      <div class="goal-wrap">
+        <div class="goal-frame" id="goalFrame">
+          <div class="reticle" id="reticle"></div>
+          <div class="keeper" id="keeper">
+            <div class="keeper-body">🧤</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ball -->
+      <div class="ball" id="ball">⚽</div>
+
+      <!-- Penalty Controls (shown after answering right) -->
+      <div class="w-full z-10 flex flex-col gap-3 mt-auto" id="shotControls">
+        <div class="bg-slate-950/75 border border-white/15 rounded-2xl p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-amber-300">Zərbə Gücü</span>
+            <span class="text-emerald-300">Yaşıl zona = ideal</span>
+          </div>
+          <div class="power-track">
+            <div class="power-cursor" id="powerCursor"></div>
+          </div>
+        </div>
+        <button class="shoot-btn" id="shootBtn">ZƏRBƏ VUR! ⚽</button>
+      </div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div class="overlay" id="startOverlay">
+      <div class="w-full bg-slate-900/95 border border-white/20 rounded-3xl p-6 text-center shadow-2xl pop-in">
+        <div class="text-5xl mb-2">⚽🇦🇷</div>
+        <h1 class="text-2xl font-black tracking-tight text-white">Penalti Quiz</h1>
+        <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+          Əvvəl <span class="text-amber-300 font-bold">12 saniyəlik</span> suala düzgün cavab ver, sonra hərəkətli nişan və güc çubuğunu tutub qapıya qol vur!
+        </p>
+        <div class="mt-4 grid grid-cols-2 gap-2 text-xs font-bold">
+          <div class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-200">
+            Qol olsa → Messi gəlib qucaqlayır! 🐐
+          </div>
+          <div class="p-2.5 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-200">
+            Qol olmasa → Ronaldo: SIUUU! 🇵🇹
+          </div>
+        </div>
+        <button id="startBtn" class="mt-5 w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 text-white font-black text-lg border border-emerald-300/50 shadow-lg active:scale-95 transition">
+          Oyuna Başla
+        </button>
+      </div>
+    </div>
+
+    <!-- Trivia Question Overlay -->
+    <div class="overlay hidden-el" id="quizOverlay">
+      <div class="w-full bg-slate-900/95 border border-amber-400/35 rounded-3xl p-5 shadow-2xl pop-in flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-extrabold" id="qCategory">Məntiq & Bilik</span>
+          <div class="px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-sm font-black" id="timerBadge">
+            ⏱ <span id="timerText">12</span>s
+          </div>
+        </div>
+
+        <!-- Timer bar -->
+        <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+          <div id="timerBar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-100" style="width:100%"></div>
+        </div>
+
+        <h2 id="questionText" class="text-lg font-extrabold leading-snug text-white text-center">
+          Sual yüklənir...
+        </h2>
+
+        <div class="grid grid-cols-1 gap-2.5" id="optionsContainer"></div>
+      </div>
+    </div>
+
+    <!-- Goal / Messi Celebration Overlay -->
+    <div class="overlay hidden-el" id="goalOverlay">
+      <div class="w-full bg-gradient-to-b from-emerald-900/95 to-slate-950/95 border-2 border-emerald-400 rounded-3xl p-6 text-center shadow-2xl pop-in">
+        <div class="text-6xl mb-2">🐐🤗🇦🇷</div>
+        <h2 class="text-3xl font-black text-emerald-300">QOOOL!</h2>
+        <p class="text-base font-bold text-white mt-2">
+          Messi səni qucaqlayıb sevinir! 🇦🇷🐐
+        </p>
+        <p class="text-xs text-emerald-200 mt-1">
+          Növbəti turda nişan və qapıçı daha sürətli olacaq!
+        </p>
+        <button id="nextRoundBtn" class="mt-5 w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-base active:scale-95 transition">
+          Növbəti Tur ➡️
+        </button>
+      </div>
+    </div>
+
+    <!-- Miss / Ronaldo SIUUU Overlay -->
+    <div class="overlay hidden-el" id="loseOverlay">
+      <div class="w-full bg-gradient-to-b from-rose-950/95 to-slate-950/95 border-2 border-rose-500 rounded-3xl p-6 text-center shadow-2xl siuuu-anim">
+        <div class="text-6xl mb-2">🏃‍♂️💥🇵🇹</div>
+        <h2 class="text-2xl font-black text-rose-400" id="loseTitle">Qol olmadı!</h2>
+        <p class="text-lg font-black text-white mt-1">
+          Ronaldo: SIUUU! 🇵🇹
+        </p>
+        <p class="text-xs text-slate-300 mt-2" id="loseReason">
+          Rəqib komanda qalib gəldi.
+        </p>
+        <div class="mt-4 py-2.5 px-4 rounded-2xl bg-white/10 inline-flex items-center gap-4 text-sm font-extrabold">
+          <span>⚽ Qol: <span id="finalScore" class="text-emerald-300">0</span></span>
+          <span>🔥 Tur: <span id="finalRound" class="text-amber-300">1</span></span>
+        </div>
+        <button id="restartBtn" class="mt-5 w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-orange-500 text-white font-black text-base active:scale-95 transition">
+          Yenidən Başla 🔄
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== TRIVIA QUESTIONS (User's exact questions + similar medium-level ones) ======
+    const QUESTION_BANK = [
+      {
+        cat: "Futbol",
+        q: "Messi haralıdır?",
+        options: ["Argentina", "Braziliya", "İspaniya", "Portuqaliya"],
+        answer: "Argentina"
+      },
+      {
+        cat: "Coğrafiya & Futbol",
+        q: "Argentina bayrağı neçə zolaq, neçə rəngdən ibarətdir?",
+        options: ["3 zolaq, 2 rəng", "2 zolaq, 3 rəng", "3 zolaq, 3 rəng", "4 zolaq, 2 rəng"],
+        answer: "3 zolaq, 2 rəng"
+      },
+      {
+        cat: "Həndəsə",
+        q: "Üçbucaqlının daxili bucaqlarının cəmi neçədir?",
+        options: ["180", "360", "90", "270"],
+        answer: "180"
+      },
+      {
+        cat: "Coğrafiya",
+        q: "Dünyada neçə materik var?",
+        options: ["6", "5", "7", "4"],
+        answer: "6"
+      },
+      {
+        cat: "Azərbaycan dili",
+        q: "\"Ana, saat 07:00-da məni oyandır\" cümləsində xitab nədir?",
+        options: ["Ana", "Saat", "Məni", "Oyandır"],
+        answer: "Ana"
+      },
+      {
+        cat: "Riyaziyyat",
+        q: "7092 + 5678 = ?",
+        options: ["12770", "12670", "13770", "12760"],
+        answer: "12770"
+      },
+      {
+        cat: "Biologiya",
+        q: "Ürək neçə kameralıdır?",
+        options: ["4", "2", "3", "5"],
+        answer: "4"
+      },
+      {
+        cat: "Futbol",
+        q: "Futbol oyununda bir komandada meydançada neçə oyunçu olur?",
+        options: ["11", "10", "9", "12"],
+        answer: "11"
+      },
+      {
+        cat: "Coğrafiya",
+        q: "Azərbaycanın ən böyük gölü hansıdır? (dəniz-göl)",
+        options: ["Xəzər", "Göygöl", "Maralgöl", "Batabat"],
+        answer: "Xəzər"
+      },
+      {
+        cat: "Riyaziyyat",
+        q: "15 × 12 = ?",
+        options: ["180", "160", "175", "195"],
+        answer: "180"
+      },
+      {
+        cat: "Fizika & Elm",
+        q: "Suyun qaynama temperaturu neçə dərəcə Selsidir?",
+        options: ["100°C", "90°C", "120°C", "80°C"],
+        answer: "100°C"
+      },
+      {
+        cat: "Məntiq",
+        q: "Bir ildə neçə gün olur? (adi il)",
+        options: ["365", "360", "366", "364"],
+        answer: "365"
+      }
+    ];
+
+    // ====== WEB AUDIO API SOUND EFFECTS ======
+    let audioCtx = null;
+    let isMuted = false;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playWhistle() {
+      if (isMuted) return;
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(2400, now);
+      osc.frequency.linearRampToValueAtTime(2750, now + 0.12);
+      osc.frequency.linearRampToValueAtTime(2300, now + 0.28);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    }
+
+    function playKick() {
+      if (isMuted) return;
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+      gain.gain.setValueAtTime(0.35, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    }
+
+    function playGoalCheer() {
+      if (isMuted) return;
+      ensureAudio();
+      const now = audioCtx.currentTime;
+
+      // Short fanfare notes
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + i * 0.08);
+        gain.gain.setValueAtTime(0.001, now + i * 0.08);
+        gain.gain.linearRampToValueAtTime(0.16, now + i * 0.08 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.08);
+        osc.stop(now + i * 0.08 + 0.48);
+      });
+
+      // Synthesized crowd roar noise
+      const bufferSize = audioCtx.sampleRate * 1.1;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.6;
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(900, now);
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + 0.15);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+    }
+
+    function playSiuuuLose() {
+      if (isMuted) return;
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(92, now + 0.55);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.65);
+    }
+
+    // ====== DOM ELEMENTS ======
+    const crowdLayer = document.getElementById("crowdLayer");
+    const scoreText = document.getElementById("scoreText");
+    const roundText = document.getElementById("roundText");
+    const muteBtn = document.getElementById("muteBtn");
+
+    const startOverlay = document.getElementById("startOverlay");
+    const quizOverlay = document.getElementById("quizOverlay");
+    const goalOverlay = document.getElementById("goalOverlay");
+    const loseOverlay = document.getElementById("loseOverlay");
+
+    const startBtn = document.getElementById("startBtn");
+    const nextRoundBtn = document.getElementById("nextRoundBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const shootBtn = document.getElementById("shootBtn");
+    const shotControls = document.getElementById("shotControls");
+
+    const qCategory = document.getElementById("qCategory");
+    const timerText = document.getElementById("timerText");
+    const timerBar = document.getElementById("timerBar");
+    const questionText = document.getElementById("questionText");
+    const optionsContainer = document.getElementById("optionsContainer");
+
+    const reticle = document.getElementById("reticle");
+    const keeper = document.getElementById("keeper");
+    const ball = document.getElementById("ball");
+    const powerCursor = document.getElementById("powerCursor");
+
+    const loseTitle = document.getElementById("loseTitle");
+    const loseReason = document.getElementById("loseReason");
+    const finalScore = document.getElementById("finalScore");
+    const finalRound = document.getElementById("finalRound");
+
+    const confettiCanvas = document.getElementById("confettiCanvas");
+    const cCtx = confettiCanvas.getContext("2d");
+
+    // ====== BUILD CROWD ======
+    const fanColors = ["#38bdf8", "#f8fafc", "#ef4444", "#facc15", "#22c55e", "#e879f9", "#fb923c"];
+    for (let i = 0; i < 66; i++) {
+      const fan = document.createElement("div");
+      fan.className = "fan";
+      fan.style.backgroundColor = fanColors[i % fanColors.length];
+      fan.style.animationDelay = `${(Math.random() * 1.1).toFixed(2)}s`;
+      crowdLayer.appendChild(fan);
+    }
+
+    // ====== GAME STATE ======
+    let score = 0;
+    let round = 1;
+    let usedIndices = [];
+    let quizTimerId = null;
+    let quizTimeLeft = 12;
+
+    let animFrameId = null;
+    let aimingActive = false;
+    let reticlePos = 50; // 8 to 92
+    let reticleDir = 1;
+    let powerPos = 10; // 0 to 100
+    let powerDir = 1;
+    let lastPlayerSide = "center"; // for slightly smarter keeper
+
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function updateHUD() {
+      scoreText.textContent = score;
+      roundText.textContent = round;
+    }
+
+    function resetPitch() {
+      ball.style.transition = "none";
+      ball.style.bottom = "132px";
+      ball.style.left = "50%";
+      ball.style.transform = "translateX(-50%) scale(1)";
+
+      keeper.style.left = "50%";
+      keeper.style.transform = "translateX(-50%) rotate(0deg)";
+
+      reticle.style.display = "none";
+      crowdLayer.classList.remove("cheering");
+
+      // force reflow
+      void ball.offsetWidth;
+      ball.style.transition = "all 0.45s cubic-bezier(0.22, 1, 0.36, 1)";
+    }
+
+    function startGame() {
+      ensureAudio();
+      playWhistle();
+      score = 0;
+      round = 1;
+      usedIndices = [];
+      updateHUD();
+      startOverlay.classList.add("hidden-el");
+      loseOverlay.classList.add("hidden-el");
+      goalOverlay.classList.add("hidden-el");
+      startQuizRound();
+    }
+
+    function getNextQuestion() {
+      if (usedIndices.length >= QUESTION_BANK.length) {
+        usedIndices = [];
+      }
+      const available = QUESTION_BANK.map((_, i) => i).filter(i => !usedIndices.includes(i));
+      const pick = available[Math.floor(Math.random() * available.length)];
+      usedIndices.push(pick);
+      return QUESTION_BANK[pick];
+    }
+
+    function startQuizRound() {
+      resetPitch();
+      shotControls.style.visibility = "hidden";
+      const qObj = getNextQuestion();
+
+      qCategory.textContent = qObj.cat;
+      questionText.textContent = qObj.q;
+      optionsContainer.innerHTML = "";
+
+      const shuffled = shuffle(qObj.options);
+      shuffled.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "ans-btn";
+        btn.textContent = opt;
+        btn.onclick = () => handleAnswer(btn, opt === qObj.answer, qObj.answer);
+        optionsContainer.appendChild(btn);
+      });
+
+      quizTimeLeft = 12;
+      timerText.textContent = quizTimeLeft;
+      timerBar.style.width = "100%";
+      quizOverlay.classList.remove("hidden-el");
+
+      clearInterval(quizTimerId);
+      const startTime = Date.now();
+      quizTimerId = setInterval(() => {
+        const elapsed = (Date.now() - startTime) / 1000;
+        const left = Math.max(0, 12 - elapsed);
+        quizTimeLeft = Math.ceil(left);
+        timerText.textContent = quizTimeLeft;
+        timerBar.style.width = `${(left / 12) * 100}%`;
+
+        if (left <= 0) {
+          clearInterval(quizTimerId);
+          quizOverlay.classList.add("hidden-el");
+          triggerLoss("Vaxt bitdi!", "12 saniyə ərzində cavab verə bilmədin.");
+        }
+      }, 100);
+    }
+
+    function handleAnswer(clickedBtn, isCorrect, correctAnswer) {
+      clearInterval(quizTimerId);
+      const buttons = optionsContainer.querySelectorAll("button");
+      buttons.forEach(b => {
+        b.disabled = true;
+        if (b.textContent === correctAnswer) b.classList.add("correct");
+      });
+
+      if (isCorrect) {
+        clickedBtn.classList.add("correct");
+        setTimeout(() => {
+          quizOverlay.classList.add("hidden-el");
+          startPenaltyPhase();
+        }, 420);
+      } else {
+        clickedBtn.classList.add("wrong");
+        setTimeout(() => {
+          quizOverlay.classList.add("hidden-el");
+          triggerLoss("Səhv cavab!", `Düzgün cavab: ${correctAnswer}`);
+        }, 650);
+      }
+    }
+
+    function startPenaltyPhase() {
+      playWhistle();
+      aimingActive = true;
+      reticle.style.display = "block";
+      shotControls.style.visibility = "visible";
+
+      reticlePos = 50;
+      powerPos = 8;
+      reticleDir = Math.random() > 0.5 ? 1 : -1;
+      powerDir = 1;
+
+      const reticleSpeed = Math.min(2.6, 1.15 + (round - 1) * 0.22);
+      const powerSpeed = Math.min(3.4, 1.45 + (round - 1) * 0.25);
+
+      function animateAim() {
+        if (!aimingActive) return;
+
+        reticlePos += reticleDir * reticleSpeed;
+        if (reticlePos >= 92) { reticlePos = 92; reticleDir = -1; }
+        if (reticlePos <= 8) { reticlePos = 8; reticleDir = 1; }
+        reticle.style.left = `${reticlePos}%`;
+
+        powerPos += powerDir * powerSpeed;
+        if (powerPos >= 100) { powerPos = 100; powerDir = -1; }
+        if (powerPos <= 0) { powerPos = 0; powerDir = 1; }
+        powerCursor.style.left = `${powerPos}%`;
+
+        animFrameId = requestAnimationFrame(animateAim);
+      }
+
+      cancelAnimationFrame(animFrameId);
+      animFrameId = requestAnimationFrame(animateAim);
+    }
+
+    function takeShot() {
+      if (!aimingActive) return;
+      aimingActive = false;
+      cancelAnimationFrame(animFrameId);
+      playKick();
+
+      const aimX = reticlePos; // 8..92
+      const power = powerPos;  // 0..100
+
+      // Determine keeper dive (slightly smarter on higher rounds)
+      let keeperTarget = 50;
+      const trackChance = Math.min(0.6, 0.2 + (round - 1) * 0.08);
+      if (Math.random() < trackChance) {
+        if (lastPlayerSide === "left") keeperTarget = 24;
+        else if (lastPlayerSide === "right") keeperTarget = 76;
+        else keeperTarget = 50;
+      } else {
+        const spots = [22, 50, 78];
+        keeperTarget = spots[Math.floor(Math.random() * spots.length)];
+      }
+
+      lastPlayerSide = aimX < 38 ? "left" : (aimX > 62 ? "right" : "center");
+
+      // Animate keeper
+      keeper.style.left = `${keeperTarget}%`;
+      const tilt = keeperTarget < 40 ? -24 : (keeperTarget > 60 ? 24 : 0);
+      keeper.style.transform = `translateX(-50%) rotate(${tilt}deg)`;
+
+      // Animate ball to goal
+      const tooHigh = power > 75;
+      const tooWeak = power < 25;
+      ball.style.left = `${aimX}%`;
+      ball.style.bottom = tooHigh ? "calc(100% - 10px)" : "calc(100% - 122px)";
+      ball.style.transform = `translateX(-50%) scale(${tooHigh ? 0.55 : 0.68})`;
+
+      // Outcome logic (medium-hard)
+      const saveRadius = Math.min(20, 14 + (round - 1) * 0.9);
+      const savedByKeeper = Math.abs(aimX - keeperTarget) < saveRadius;
+
+      setTimeout(() => {
+        if (tooHigh) {
+          triggerLoss("Top üstündən uçdu!", "Güc çubuğu qırmızı zonaya düşdü.");
+        } else if (tooWeak) {
+          triggerLoss("Zəif zərbə!", "Qapıçı topu rahat tutdu.");
+        } else if (savedByKeeper) {
+          triggerLoss("Qapıçı qurtardı!", "Zərbən düz qapıçının tullanışına düşdü.");
+        } else {
+          // GOAL!
+          score++;
+          round++;
+          updateHUD();
+          crowdLayer.classList.add("cheering");
+          playGoalCheer();
+          launchConfetti();
+          goalOverlay.classList.remove("hidden-el");
+        }
+      }, 500);
+    }
+
+    function triggerLoss(title, reason) {
+      playSiuuuLose();
+      loseTitle.textContent = title;
+      loseReason.textContent = reason;
+      finalScore.textContent = score;
+      finalRound.textContent = round;
+      loseOverlay.classList.remove("hidden-el");
+    }
+
+    // ====== CONFETTI ======
+    function resizeConfetti() {
+      const rect = confettiCanvas.parentElement.getBoundingClientRect();
+      confettiCanvas.width = rect.width;
+      confettiCanvas.height = rect.height;
+    }
+
+    function launchConfetti() {
+      resizeConfetti();
+      const particles = [];
+      const colors = ["#38bdf8", "#facc15", "#22c55e", "#f43f5e", "#ffffff"];
+      for (let i = 0; i < 65; i++) {
+        particles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: -10 - Math.random() * 40,
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2.5 + Math.random() * 4,
+          size: 5 + Math.random() * 5,
+          color: colors[i % colors.length],
+          rot: Math.random() * Math.PI
+        });
+      }
+
+      let frames = 0;
+      function draw() {
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += 0.1;
+          cCtx.save();
+          cCtx.translate(p.x, p.y);
+          cCtx.rotate(p.rot);
+          cCtx.fillStyle = p.color;
+          cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          cCtx.restore();
+        });
+        frames++;
+        if (frames < 95) {
+          requestAnimationFrame(draw);
+        } else {
+          cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      }
+      draw();
+    }
+
+    // ====== EVENT LISTENERS ======
+    startBtn.addEventListener("click", startGame);
+    nextRoundBtn.addEventListener("click", () => {
+      goalOverlay.classList.add("hidden-el");
+      startQuizRound();
+    });
+    restartBtn.addEventListener("click", startGame);
+    shootBtn.addEventListener("click", takeShot);
+
+    muteBtn.addEventListener("click", () => {
+      isMuted = !isMuted;
+      muteBtn.textContent = isMuted ? "🔇" : "🔊";
+    });
+
+    window.addEventListener("resize", resizeConfetti);
+    resizeConfetti();
+  </script>
+</body>
+</html>
+```
